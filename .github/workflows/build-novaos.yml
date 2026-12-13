@@ -231,7 +231,7 @@ jobs:
             exit 1
           fi
 
-      - name: Initialize repo and shallow-sync crDroid 11.0 + on7xelte
+      - name: Initialize repo and shallow-sync LineageOS 18.1 (Android 11) + on7xelte
         run: |
           export TMPDIR="/rom/_tmp"
           git config --global user.name "NovaBuilder"
@@ -241,7 +241,7 @@ jobs:
           git config --global http.lowSpeedTime 60
 
           cd /rom
-          repo init -u https://github.com/crdroidandroid/android.git -b 11.0 --depth=1 --no-repo-verify -g default,-darwin,-mips,-notdefault
+          repo init -u https://github.com/LineageOS/android.git -b lineage-18.1 --depth=1 --no-repo-verify -g default,-darwin,-mips,-notdefault
           mkdir -p .repo/local_manifests
 
           if [ "${INCLUDE_GAPPS}" = "true" ]; then
@@ -369,7 +369,7 @@ jobs:
           fi
 
           cat > "${STAGE_DIR}/build_info.txt" <<EOF
-          ROM: ${ROM_NAME} v${ROM_VERSION} (Android 11 / crDroid 7 base + Nova Tool)
+          ROM: ${ROM_NAME} v${ROM_VERSION} (Android 11 / LineageOS 18.1 synchronized base + Nova Tool)
           Device: Samsung Galaxy J7 Prime (SM-G610F / on7xelte)
           Kernel: Exynos 7870 3.18 (${KERNEL_TAG})
           Maintainer: ${{ github.actor }}

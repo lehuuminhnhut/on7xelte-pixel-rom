@@ -1,6 +1,6 @@
 # NovaOS 11 Toolkit Edition — Custom ROM + Nova Tool cho Samsung Galaxy J7 Prime (`SM-G610F` / `on7xelte`)
 
-Nhánh **`novaos-a11-toolkit`** kế thừa toàn bộ nền **NovaOS 11** (Android 11 / **crDroid 7** + **Exynos 7870 Kernel 3.18** tối ưu mượt & chống OOM khi build) và tích hợp sẵn ứng dụng hệ thống đặc quyền tự thiết kế **Nova Tool (`com.novaos.tool`)** biên dịch trực tiếp vào `/system/priv-app/NovaTool`.
+Nhánh **`novaos-a11-toolkit`** sử dụng nền **Android 11 (LineageOS 18.1 đồng bộ mới nhất tới cuối 2026)** kết hợp **Exynos 7870 Kernel 3.18 (`NovaKernel-7870-Pro`)** và tích hợp sẵn ứng dụng hệ thống đặc quyền tự thiết kế **Nova Tool (`com.novaos.tool`)** biên dịch trực tiếp vào `/system/priv-app/NovaTool`.
 
 ---
 
