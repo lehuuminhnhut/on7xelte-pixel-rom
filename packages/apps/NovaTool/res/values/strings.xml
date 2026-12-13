@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Nova Tool</string>
+    <string name="app_subtitle">Exynos 7870 Control Suite</string>
+    <string name="settings_summary">Hiệu năng, Gaming HUD, Bảo vệ pin &amp; Tiện ích phần cứng SM-G610F</string>
+
+    <!-- Bottom Navigation -->
+    <string name="nav_dashboard">Tổng quan</string>
+    <string name="nav_performance">Hiệu năng</string>
+    <string name="nav_tools">Pin &amp; Tiện ích</string>
+
+    <!-- Quick Settings Tiles -->
+    <string name="tile_profile_label">Nova Profile</string>
+    <string name="tile_hud_label">Nova HUD</string>
+    <string name="tile_touchkey_label">Khóa phím cảm ứng</string>
+
+    <!-- Profiles -->
+    <string name="profile_battery">Tiết kiệm pin</string>
+    <string name="profile_battery_desc">754 MHz • Tải 92% • Mát &amp; Bền</string>
+    <string name="profile_balanced">Cân bằng Nova</string>
+    <string name="profile_balanced_desc">1144 MHz • Tải 70% • Mượt hằng ngày</string>
+    <string name="profile_performance">Hiệu năng cao</string>
+    <string name="profile_performance_desc">1352 MHz • Tải 55% • Phản hồi nhanh</string>
+    <string name="profile_gaming">Gaming Turbo</string>
+    <string name="profile_gaming_desc">1586 MHz • Boost tối đa • 512 KB I/O</string>
+
+    <!-- Dashboard -->
+    <string name="sec_telemetry">Giám sát phần cứng trực tiếp</string>
+    <string name="sec_quick_actions">Thao tác nhanh</string>
+    <string name="action_ram_boost">Tối ưu RAM</string>
+    <string name="action_hud_toggle">Gaming HUD</string>
+    <string name="action_health_scan">Kiểm định</string>
+
+    <!-- Performance Tab -->
+    <string name="sec_profiles">Chế độ hiệu năng CPU Exynos 7870</string>
+    <string name="sec_gaming_hud">Floating Gaming HUD</string>
+    <string name="hud_title">Thanh nổi FPS / CPU / RAM / Nhiệt</string>
+    <string name="hud_desc">Hiển thị thông số trực tiếp dạng cửa sổ kéo thả trên mọi ứng dụng &amp; game</string>
+    <string name="sec_anim_scale">Tốc độ hiệu ứng hệ thống</string>
+    <string name="sec_hw_gaming">Điều khiển phần cứng J7 Prime</string>
+    <string name="touchkey_title">Khóa phím cảm ứng (Back / Recents)</string>
+    <string name="touchkey_desc">Chống chạm nhầm 2 phím điện dung dưới màn hình khi chơi game ngang</string>
+    <string name="sec_io_readahead">Bộ đệm đọc eMMC (read_ahead_kb)</string>
+
+    <!-- Battery & Tools Tab -->
+    <string name="sec_battery_guard">Bảo vệ pin thông minh &amp; Sạc nhánh (Bypass)</string>
+    <string name="guard_enable_title">Giới hạn mức sạc tối đa</string>
+    <string name="guard_enable_desc">Tự ngắt dòng sạc qua batt_slate_mode khi đạt ngưỡng để bảo vệ tuổi thọ pin</string>
+    <string name="bypass_now_title">Tạm dừng sạc ngay (Bypass chơi game)</string>
+    <string name="bypass_now_desc">Ngắt sạc vào pin ngay lập tức để giảm nhiệt khi cắm cáp chơi game</string>
+    <string name="sec_utilities">Tiện ích phần cứng &amp; Màn hình</string>
+    <string name="rear_torch_title">Đèn Flash sau</string>
+    <string name="front_flash_title">Đèn Flash Selfie trước (J7 Prime)</string>
+    <string name="caffeine_title">Giữ sáng màn hình (Caffeine)</string>
+    <string name="caffeine_desc">Ngăn màn hình tự tắt trong 30 phút khi đọc tài liệu hoặc tải tệp</string>
+    <string name="sec_health_audit">Kiểm định cấu hình NovaOS 11</string>
+    <string name="copy_report">Sao chép báo cáo</string>
+
+    <!-- Notifications & Feedback -->
+    <string name="notif_channel_services">Dịch vụ nền Nova Tool</string>
+    <string name="notif_hud_title">Nova Gaming HUD đang hoạt động</string>
+    <string name="notif_hud_text">Kéo thanh nổi để di chuyển • Nhấn vào đây để mở Nova Tool</string>
+    <string name="notif_guard_title">Nova Battery Guard đang bảo vệ pin</string>
+    <string name="notif_caffeine_title">Nova Caffeine đang giữ sáng màn hình</string>
+    <string name="overlay_perm_needed">Vui lòng bật quyền Hiển thị trên ứng dụng khác cho Nova Tool</string>
+    <string name="report_copied">Đã sao chép báo cáo sức khỏe NovaOS vào bộ nhớ tạm</string>
+</resources>

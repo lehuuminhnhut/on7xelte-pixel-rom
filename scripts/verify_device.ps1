@@ -5,6 +5,7 @@
 [CmdletBinding()]
 param(
     [switch]$ExpectGapps = $true,
+    [switch]$ExpectNovaTool = $true,
     [string]$RomName = 'NovaOS',
     [string]$KernelTag = 'NovaKernel-7870'
 )
@@ -79,6 +80,11 @@ Add-Check 'SurfaceFlinger Blur Off' ($blur -eq 'false') $blur 'false'
 
 $adbSec = Invoke-AdbShell 'getprop ro.adb.secure'
 Add-Check 'ADB Secure Hardening' ($adbSec -eq '1') $adbSec '1'
+
+if ($ExpectNovaTool) {
+    $novaPkg = Invoke-AdbShell 'pm list packages com.novaos.tool'
+    Add-Check 'Nova Tool System App' ($novaPkg -match 'com.novaos.tool') $novaPkg 'com.novaos.tool installed'
+}
 
 if ($ExpectGapps) {
     $gms = Invoke-AdbShell 'pm list packages com.google.android.gms'

@@ -1,66 +1,54 @@
-# NovaOS 11 — Custom ROM Mới Hoàn Toàn cho Samsung Galaxy J7 Prime (`SM-G610F` / `on7xelte`)
+# NovaOS 11 Toolkit Edition — Custom ROM + Nova Tool cho Samsung Galaxy J7 Prime (`SM-G610F` / `on7xelte`)
 
-Dự án build mới hoàn toàn một bản Custom ROM riêng mang tên **NovaOS 11** trên nhánh `novaos-a11`, biên dịch trực tiếp từ mã nguồn **crDroid 7 (Android 11)** kết hợp Device / Vendor / Kernel 3.18 của `DevOtag-Open-Source` và hệ thống tinh chỉnh riêng cho phần cứng **Exynos 7870 (3 GB RAM)**.
-
----
-
-## Điểm mới của NovaOS 11
-
-- **Nền ROM mới (crDroid 7 / Android 11)**: nhiều tùy biến giao diện, thanh trạng thái, cử chỉ, font/icon/QS tile phong phú hơn LineageOS thuần, vẫn giữ userspace 32-bit `arm` + kernel 64-bit `arm64` và nằm gọn trong phân vùng gốc **3.0 GB `/system`** (không cần chia lại `VENDOR`).
-- **Branding & Kernel riêng (`customize_rom.py`)**:
-  - Tự đặt tên ROM (`NovaOS`), phiên bản (`v1.0`), maintainer qua `vendor/lineage/config/common.mk` và `vendor/extra/product.mk` (`ro.novaos.*`).
-  - Biên dịch lại **Kernel Exynos 7870 3.18** bằng GCC 4.9 với tag `NovaKernel-7870`, đặt mặc định I/O scheduler **`noop`** ngay từ `defconfig` và bật **`CONFIG_BPF_JIT=y`**.
-- **Tối ưu mượt & tiết kiệm RAM cho 3 GB RAM**:
-  1. Bật **ZRAM 1.5 GB nén LZ4** (`swappiness=100`, `page-cluster=0`, `vfs_cache_pressure=80`).
-  2. Tinh chỉnh **Interactive Governor** (`hispeed_freq=1144000`, `go_hispeed_load=70`, `boostpulse_duration=40000`).
-  3. Tối ưu **eMMC Flash** (`scheduler=noop`, `read_ahead_kb=128`, tắt `iostats` & `add_random`).
-  4. Tắt **GPU background blur** (`TARGET_DISABLE_BLUR := true`), bật `debug.sf.latch_unsignaled=1`, `persist.sys.ui.hw=true`, và tinh chỉnh **LMKD** (`ro.lmk.kill_heaviest_task=true`).
-  5. Tích hợp sẵn **MindTheGapps 32-bit (`rho`)**, gỡ app thừa (`Email`, `Exchange2`, `Backgrounds`, `Eleven`, `Etar`, `Jelly`, `Seedvault`, `crDroidMusic`, `MatLog`), bật cử chỉ Pixel, icon tròn và animation `0.75x`.
-  6. Hardening `ro.adb.secure=1` cho sử dụng hằng ngày.
+Nhánh **`novaos-a11-toolkit`** kế thừa toàn bộ nền **NovaOS 11** (Android 11 / **crDroid 7** + **Exynos 7870 Kernel 3.18** tối ưu mượt & chống OOM khi build) và tích hợp sẵn ứng dụng hệ thống đặc quyền tự thiết kế **Nova Tool (`com.novaos.tool`)** biên dịch trực tiếp vào `/system/priv-app/NovaTool`.
 
 ---
 
-## Khắc phục triệt để lỗi sập Runner (OOM) từ bản build cũ
+## Tính năng của **Nova Tool** (tích hợp sẵn trong ROM)
 
-Lần build LineageOS 18.1 trước trên nhánh `main` (`run 48959042981`) bị GitHub Actions ngắt sau ~3.5 giờ (*"The hosted runner lost communication with the server"*) do 4 tiến trình Java/Soong cùng chạy `-j4` với `-Xmx6g` trên runner 16 GB RAM + 4 GB swap gây tràn bộ nhớ (OOM killer đá văng tiến trình runner).
+Thiết kế theo phong cách **OLED Dark Slate + Neon Emerald** (tương phản cao ≥ 6:1, 100% vector icon 24dp, không blur nặng GPU Mali-T830), gắn sẵn tại **3 điểm truy cập**: biểu tượng ngoài Launcher, mục đầu trang chính **Android Settings**, và **3 Quick Settings Tiles** trên thanh thông báo.
 
-Workflow mới [build-novaos.yml](.github/workflows/build-novaos.yml) khắc phục bằng 6 lớp bảo vệ:
-1. Bảo vệ tiến trình `Runner.Listener` và `Runner.Worker` khỏi Linux OOM killer (`oom_score_adj = -900`).
-2. Tăng **Swap lên 8 GB** (`swap-size-mb: 8192`).
-3. Giới hạn JVM heap **`_JAVA_OPTIONS="-Xmx4g"`** và compile **`mka bacon -j3`** (chừa 1 vCPU + headroom RAM cho swap & GitHub Runner).
-4. Mặc định **`dexpreopt_mode: boot_and_system_server`** (chỉ preopt boot image & `system_server`, vừa giảm mạnh RAM/ổ cứng lúc build vừa giữ máy boot nhanh).
-5. Bỏ tải prebuilt macOS/MIPS ngay lúc `repo init -g default,-darwin,-mips,-notdefault` và dọn sạch `.repo`, `.git`, `cts`, `test/vts*` trước khi build.
-6. Có **watchdog log** in dung lượng đĩa & RAM/Swap mỗi 5 phút để theo dõi trực tiếp.
-
----
-
-## Bước 1: Kiểm tra & Bấm Build trên GitHub Actions
-
-1. Mở repo trên GitHub → tab **Actions**.
-2. Kiểm tra workflow **Validate NovaOS Config** chạy tự động trên nhánh `novaos-a11` báo xanh (unit test + `git ls-remote` toàn bộ upstream + dry-run 2x trên upstream thật).
-3. Chọn một trong hai cách để kích hoạt build:
-   - **Cách A (khuyên dùng từ CLI/Git)**: đẩy một tag dạng `build-novaos-*` từ nhánh `novaos-a11`:
-     ```powershell
-     git tag build-novaos-v1.0-1
-     git push origin build-novaos-v1.0-1
-     ```
-   - **Cách B (từ giao diện GitHub)**: vào workflow **Build NovaOS 11 ROM (SM-G610F)** → bấm **Run workflow** → chọn **Use workflow from: `novaos-a11`** (có thể tùy chỉnh `rom_name`, `rom_version`, `kernel_tag`, `include_gapps`, `debloat`, `build_variant`, `dexpreopt_mode`).
-4. Sau khi build xong (~3.5 – 5 giờ), vào mục **Releases** để tải:
-   - `NovaOS-11.0-*-on7xelte-v1.0.zip`
-   - `NovaOS-11.0-*-on7xelte-v1.0.zip.sha256sum`
-   - `build_info.txt`
+1. **Dashboard Giám sát Phần cứng Trực tiếp (1s/lần)**:
+   - Biểu đồ đường sóng thời gian thực (`LiveSparklineView` vẽ bằng `Canvas`) theo dõi xung nhịp 2 cụm CPU Exynos 7870 (Little 0–3 & Big 4–7) + nhiệt độ SoC.
+   - Theo dõi **RAM 3 GB + tỷ lệ nén ZRAM 1.5 GB LZ4** kèm nút **Smart RAM Boost** dọn tiến trình nền an toàn.
+   - Thông số **Pin** (`%`, nhiệt độ `°C`, điện áp `mV`, dòng `mA`, trạng thái `CHG/DIS/BYPASS`), **eMMC** (`noop` / `read_ahead_kb`) và bộ nhớ trống.
+2. **4 Chế độ Hiệu năng CPU thật (ghi trực tiếp sysfs + tự khôi phục sau reboot)**:
+   - **Tiết kiệm pin**: `754 MHz` hispeed, load `92%`, boost tắt.
+   - **Cân bằng Nova**: `1144 MHz` hispeed, load `70%`, boost `40ms`, `128 KB` read-ahead.
+   - **Hiệu năng cao**: `1352 MHz` hispeed, load `55%`, boost `80ms`, `256 KB` read-ahead.
+   - **Gaming Turbo**: `1586 MHz` hispeed, load `45%`, `boost=1`, `100ms`, `512 KB` read-ahead.
+3. **Floating Gaming HUD (kéo thả nổi trên mọi game/ứng dụng)**:
+   - Hiển thị trực tiếp **FPS** (`Choreographer`), **CPU MHz**, **RAM trống** và **Nhiệt độ pin °C** dưới dạng thanh nổi gọn gàng.
+4. **Smart Battery Guard & Hardware Bypass Charging (`batt_slate_mode`)**:
+   - Đặt ngưỡng sạc tối đa (**75% / 80% / 85% / 90% / 95%**): dịch vụ nền tự động ngắt sạc khi chạm ngưỡng và sạc lại khi tụt 5%.
+   - Công tắc **Tạm dừng sạc ngay (Bypass chơi game)** giúp cắm cáp chơi game không nóng pin.
+5. **Tiện ích độc quyền Samsung Galaxy J7 Prime (`SM-G610F`)**:
+   - **Khóa phím cảm ứng (Touchkey Lock)**: khóa 2 phím điện dung Back/Recents chống chạm nhầm khi chơi game ngang (tự mở lại an toàn khi reboot).
+   - **Dual Flashlight**: điều khiển đèn Flash sau và đèn **Flash Selfie mặt trước** của J7 Prime.
+   - **Tốc độ hiệu ứng (`0.0x / 0.5x / 0.75x / 1.0x`)**, chọn nhanh **eMMC `read_ahead_kb`**, **Caffeine** (giữ sáng màn hình 30 phút), và **Kiểm định sức khỏe NovaOS 10 hạng mục** (kèm sao chép báo cáo).
+6. **3 Quick Settings Tiles**: `Nova Profile`, `Nova HUD`, và `Khóa phím cảm ứng`.
 
 ---
 
-## Bước 2: Flash lên `SM-G610F` & Kiểm tra sau khi boot
+## Kích hoạt Build trên GitHub Actions
 
-1. **Giữ an toàn IMEI/EFS**: thư mục `backups/` đã có sẵn bản backup `efs.img`, `cpefs.img`, `boot.img` (nếu cần backup lại, chạy `.\scripts\backup_efs_and_boot.ps1`).
-2. Cắm điện thoại đang ở **TWRP** vào PC và đẩy ROM vào máy:
+- **Cách nhanh (Git Tag trên nhánh `novaos-a11-toolkit`)**:
+  ```powershell
+  git tag build-novaos-toolkit-v2.0-1
+  git push origin build-novaos-toolkit-v2.0-1
+  ```
+- Quy trình sẽ biên dịch trước **`m -j3 NovaTool`** để kiểm tra app hệ thống ngay từ những phút đầu, sau đó chạy **`m -j3 bacon`**, kiểm tra `system.img <= 3,072,000,000` bytes và xuất file `NovaOS-Toolkit-11.0-*-on7xelte-v2.0.zip` lên **Releases**.
+
+---
+
+## Flash & Kiểm tra sau khi boot
+
+1. Đẩy file ROM sang máy ở TWRP:
    ```powershell
-   .\scripts\flash_rom.ps1 -RomZip "C:\Users\<TenBan>\Downloads\NovaOS-11.0-xxxxxxxx-on7xelte-v1.0.zip"
+   .\scripts\flash_rom.ps1 -RomZip "C:\Users\<TenBan>\Downloads\NovaOS-Toolkit-11.0-xxxxxxxx-on7xelte-v2.0.zip"
    ```
-3. Trong TWRP: **Wipe** (`Dalvik / ART Cache`, `System`, `Data`, `Cache`) → **Install** file `.zip` → **Reboot System** (lần đầu boot ~3–5 phút).
-4. Sau khi vào Android 11, bật **USB Debugging** và chạy kiểm tra toàn bộ thông số NovaOS:
+2. Trong TWRP: Wipe (`Dalvik/ART Cache`, `System`, `Data`, `Cache`) → Install → Reboot System.
+3. Sau khi boot vào Android 11, bật USB Debugging và chạy kiểm tra:
    ```powershell
    .\scripts\verify_device.ps1
    ```

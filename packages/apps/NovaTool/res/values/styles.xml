@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.NovaTool" parent="Theme.AppCompat.NoActionBar">
+        <item name="colorPrimary">@color/nova_surface</item>
+        <item name="colorPrimaryDark">@color/nova_bg</item>
+        <item name="colorAccent">@color/nova_accent</item>
+        <item name="android:windowBackground">@color/nova_bg</item>
+        <item name="android:statusBarColor">@color/nova_bg</item>
+        <item name="android:navigationBarColor">@color/nova_bg_elevated</item>
+        <item name="android:textColorPrimary">@color/nova_text_primary</item>
+        <item name="android:textColorSecondary">@color/nova_text_secondary</item>
+    </style>
+
+    <style name="NovaSectionTitle">
+        <item name="android:textColor">@color/nova_text_secondary</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.08</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="NovaCardHeading">
+        <item name="android:textColor">@color/nova_text_primary</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="NovaMonoMetric">
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:textColor">@color/nova_text_primary</item>
+        <item name="android:textSize">18sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+</resources>

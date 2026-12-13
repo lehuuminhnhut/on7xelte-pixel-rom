@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 import re
+import shutil
 import sys
 import xml.etree.ElementTree as ET
 
@@ -203,6 +204,12 @@ def patch_init_rc(device_dir: Path) -> None:
         "    write /proc/sys/vm/page-cluster 0\n"
         "    write /proc/sys/vm/swappiness 100\n"
         "    write /proc/sys/vm/vfs_cache_pressure 80\n"
+        "    chmod 0664 /sys/class/power_supply/battery/batt_slate_mode\n"
+        "    chmod 0664 /sys/class/camera/flash/front_flash\n"
+        "    chown system system /sys/block/mmcblk0/queue/read_ahead_kb\n"
+        "    chmod 0664 /sys/block/mmcblk0/queue/read_ahead_kb\n"
+        "    chown system system /sys/block/mmcblk0/queue/scheduler\n"
+        "    chmod 0664 /sys/block/mmcblk0/queue/scheduler\n"
         "\n"
         "on property:sys.boot_completed=1\n"
         "    swapon_all /vendor/etc/fstab.samsungexynos7870\n"
@@ -340,7 +347,10 @@ def _build_dexpreopt_block(dexpreopt_mode: str) -> str:
 
 
 def patch_device_makefiles(
-    device_dir: Path, with_gapps: bool, dexpreopt_mode: str
+    device_dir: Path,
+    with_gapps: bool,
+    dexpreopt_mode: str,
+    include_novatool: bool = True,
 ) -> None:
     """Configure lineage_on7xelte.mk and BoardConfig.mk for NovaOS on SM-G610F."""
     mk_path = device_dir / "lineage_on7xelte.mk"
@@ -382,6 +392,16 @@ def patch_device_makefiles(
             mk_text.rstrip("\n")
             + "\n\n# Required by crDroid 11 soong_config.mk (SM-G610F launched on Android 6.0.1 / API 23)\n"
             + "PRODUCT_SHIPPING_API_LEVEL := 23\n"
+        )
+        mk_changed = True
+
+    novatool_marker = "# NovaOS Toolkit Companion App"
+    if include_novatool and novatool_marker not in mk_text:
+        mk_text = (
+            mk_text.rstrip("\n")
+            + f"\n\n{novatool_marker}\n"
+            + "PRODUCT_PACKAGES += \\\n"
+            + "    NovaTool\n"
         )
         mk_changed = True
 
@@ -566,6 +586,45 @@ def patch_debloat(vendor_lineage_dir: Path) -> None:
     )
 
 
+def install_novatool(rom_root: Path, novatool_src: Path) -> None:
+    """Install packages/apps/NovaTool into the ROM source tree cleanly (Unix LF)."""
+    if not novatool_src.is_dir():
+        raise FileNotFoundError(f"NovaTool source directory not found: {novatool_src}")
+
+    for required_file in (
+        "Android.bp",
+        "AndroidManifest.xml",
+        "privapp_whitelist_com.novaos.tool.xml",
+    ):
+        if not (novatool_src / required_file).is_file():
+            raise FileNotFoundError(
+                f"Missing required NovaTool file: {novatool_src / required_file}"
+            )
+
+    dest = rom_root / "packages" / "apps" / "NovaTool"
+    copied = 0
+    for src_file in sorted(novatool_src.rglob("*")):
+        if not src_file.is_file():
+            continue
+        rel = src_file.relative_to(novatool_src)
+        dst_file = dest / rel
+        if src_file.suffix.lower() in {".xml", ".java", ".bp", ".mk", ".txt", ".md"}:
+            content = read_lf(src_file)
+            if dst_file.is_file() and read_lf(dst_file) == content:
+                continue
+            write_lf(dst_file, content)
+            copied += 1
+        else:
+            dst_file.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src_file, dst_file)
+            copied += 1
+
+    if copied == 0:
+        print(f"[SKIP] NovaTool already installed and up to date at {dest}")
+    else:
+        print(f"[OK] Installed NovaTool ({copied} files synced) into {dest}")
+
+
 def _validate_identifier(value: str, label: str) -> str:
     cleaned = value.strip()
     if not cleaned or not re.fullmatch(r"[A-Za-z0-9._-]+", cleaned):
@@ -586,6 +645,17 @@ def main() -> int:
     parser.add_argument("--maintainer", default="on7xelte-builder", help="ROM maintainer name")
     parser.add_argument("--with-gapps", type=parse_bool, default=True, help="Include MindTheGapps ARM rho")
     parser.add_argument("--debloat", type=parse_bool, default=True, help="Remove redundant Lineage/crDroid apps")
+    parser.add_argument(
+        "--include-novatool",
+        type=parse_bool,
+        default=True,
+        help="Install and hook custom NovaTool system app into ROM",
+    )
+    parser.add_argument(
+        "--novatool-src",
+        default=str(Path(__file__).resolve().parent.parent / "packages" / "apps" / "NovaTool"),
+        help="Path to NovaTool source directory",
+    )
     parser.add_argument(
         "--dexpreopt-mode",
         choices=DEXPREOPT_MODES,
@@ -620,9 +690,17 @@ def main() -> int:
     patch_init_power_rc(device_dir)
     patch_system_prop(device_dir)
     patch_device_makefiles(
-        device_dir, with_gapps=args.with_gapps, dexpreopt_mode=args.dexpreopt_mode
+        device_dir,
+        with_gapps=args.with_gapps,
+        dexpreopt_mode=args.dexpreopt_mode,
+        include_novatool=args.include_novatool,
     )
     patch_core_overlay_xml(device_dir)
+
+    if args.include_novatool:
+        install_novatool(rom_root, Path(args.novatool_src).resolve())
+    else:
+        print("[SKIP] NovaTool disabled via --include-novatool false")
 
     if args.debloat:
         patch_debloat(vendor_lineage_dir)

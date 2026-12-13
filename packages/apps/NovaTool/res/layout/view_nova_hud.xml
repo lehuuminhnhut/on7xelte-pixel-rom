@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/hud_root"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:background="@drawable/bg_hud_pill"
+    android:paddingStart="12dp"
+    android:paddingEnd="12dp"
+    android:paddingTop="6dp"
+    android:paddingBottom="6dp"
+    android:elevation="8dp">
+
+    <View
+        android:id="@+id/hud_dot"
+        android:layout_width="7dp"
+        android:layout_height="7dp"
+        android:background="@drawable/bg_status_dot"
+        android:layout_marginEnd="8dp" />
+
+    <TextView
+        android:id="@+id/hud_fps"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="monospace"
+        android:textSize="11sp"
+        android:textStyle="bold"
+        android:textColor="@color/nova_accent"
+        android:text="60 FPS" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="  |  "
+        android:textSize="10sp"
+        android:textColor="@color/nova_border_strong" />
+
+    <TextView
+        android:id="@+id/hud_cpu"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="monospace"
+        android:textSize="11sp"
+        android:textColor="@color/nova_cyan"
+        android:text="1144 MHz" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="  |  "
+        android:textSize="10sp"
+        android:textColor="@color/nova_border_strong" />
+
+    <TextView
+        android:id="@+id/hud_ram"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="monospace"
+        android:textSize="11sp"
+        android:textColor="@color/nova_text_primary"
+        android:text="1.2G" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="  |  "
+        android:textSize="10sp"
+        android:textColor="@color/nova_border_strong" />
+
+    <TextView
+        android:id="@+id/hud_temp"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:fontFamily="monospace"
+        android:textSize="11sp"
+        android:textColor="@color/nova_amber"
+        android:text="35°C" />
+</LinearLayout>

@@ -1,26 +1,31 @@
-name: Build NovaOS 11 ROM (SM-G610F)
+name: Build NovaOS 11 Toolkit ROM (SM-G610F)
 
 on:
   push:
     tags:
-      - 'build-novaos-*'
+      - 'build-novaos-toolkit-*'
   workflow_dispatch:
     inputs:
       rom_name:
         description: 'Custom ROM name'
         type: string
         required: true
-        default: 'NovaOS'
+        default: 'NovaOS-Toolkit'
       rom_version:
         description: 'Custom ROM version'
         type: string
         required: true
-        default: '1.0'
+        default: '2.0'
       kernel_tag:
         description: 'Custom Kernel LOCALVERSION tag'
         type: string
         required: true
-        default: 'NovaKernel-7870'
+        default: 'NovaKernel-7870-Pro'
+      include_novatool:
+        description: 'Include built-in Nova Tool (Hardware Control, Gaming HUD, Battery Guard)'
+        type: boolean
+        required: true
+        default: true
       include_gapps:
         description: 'Bake MindTheGapps 32-bit ARM Android 11 inline'
         type: boolean
@@ -59,7 +64,7 @@ permissions:
 
 jobs:
   build-novaos:
-    name: Build NovaOS 11 (crDroid 7 base / on7xelte)
+    name: Build NovaOS 11 Toolkit + Nova Tool (on7xelte)
     runs-on: ubuntu-22.04
     timeout-minutes: 360
 
@@ -72,15 +77,17 @@ jobs:
           INPUT_ROM_NAME: ${{ inputs.rom_name }}
           INPUT_ROM_VERSION: ${{ inputs.rom_version }}
           INPUT_KERNEL_TAG: ${{ inputs.kernel_tag }}
+          INPUT_INCLUDE_NOVATOOL: ${{ inputs.include_novatool }}
           INPUT_INCLUDE_GAPPS: ${{ inputs.include_gapps }}
           INPUT_DEBLOAT: ${{ inputs.debloat }}
           INPUT_BUILD_VARIANT: ${{ inputs.build_variant }}
           INPUT_DEXPREOPT_MODE: ${{ inputs.dexpreopt_mode }}
           INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
-          ROM_NAME="${INPUT_ROM_NAME:-NovaOS}"
-          ROM_VERSION="${INPUT_ROM_VERSION:-1.0}"
-          KERNEL_TAG="${INPUT_KERNEL_TAG:-NovaKernel-7870}"
+          ROM_NAME="${INPUT_ROM_NAME:-NovaOS-Toolkit}"
+          ROM_VERSION="${INPUT_ROM_VERSION:-2.0}"
+          KERNEL_TAG="${INPUT_KERNEL_TAG:-NovaKernel-7870-Pro}"
+          INCLUDE_NOVATOOL="${INPUT_INCLUDE_NOVATOOL:-true}"
           INCLUDE_GAPPS="${INPUT_INCLUDE_GAPPS:-true}"
           DEBLOAT="${INPUT_DEBLOAT:-true}"
           BUILD_VARIANT="${INPUT_BUILD_VARIANT:-userdebug}"
@@ -90,13 +97,14 @@ jobs:
             echo "ROM_NAME=${ROM_NAME}"
             echo "ROM_VERSION=${ROM_VERSION}"
             echo "KERNEL_TAG=${KERNEL_TAG}"
+            echo "INCLUDE_NOVATOOL=${INCLUDE_NOVATOOL}"
             echo "INCLUDE_GAPPS=${INCLUDE_GAPPS}"
             echo "DEBLOAT=${DEBLOAT}"
             echo "BUILD_VARIANT=${BUILD_VARIANT}"
             echo "DEXPREOPT_MODE=${DEXPREOPT_MODE}"
             echo "RELEASE_TAG=${RELEASE_TAG}"
           } >> "${GITHUB_ENV}"
-          echo "Resolved config: ROM=${ROM_NAME} v${ROM_VERSION}, kernel=${KERNEL_TAG}, gapps=${INCLUDE_GAPPS}, debloat=${DEBLOAT}, variant=${BUILD_VARIANT}, dexpreopt=${DEXPREOPT_MODE}, release_tag=${RELEASE_TAG:-auto}"
+          echo "Resolved config: ROM=${ROM_NAME} v${ROM_VERSION}, kernel=${KERNEL_TAG}, novatool=${INCLUDE_NOVATOOL}, gapps=${INCLUDE_GAPPS}, debloat=${DEBLOAT}, variant=${BUILD_VARIANT}, dexpreopt=${DEXPREOPT_MODE}, release_tag=${RELEASE_TAG:-auto}"
 
       - name: Verify runner resources & protect GitHub Runner from OOM killer
         run: |
@@ -260,7 +268,7 @@ jobs:
           echo "=== Disk usage AFTER cleanup ==="
           df -h /rom
 
-      - name: Apply NovaOS 11 branding, kernel & Exynos 7870 smoothness patches
+      - name: Apply NovaOS 11 branding, NovaTool hook, kernel & Exynos 7870 smoothness patches
         run: |
           python3 "${GITHUB_WORKSPACE}/scripts/customize_rom.py" \
             --rom-root /rom \
@@ -270,6 +278,7 @@ jobs:
             --maintainer "${{ github.actor }}" \
             --with-gapps "${INCLUDE_GAPPS}" \
             --debloat "${DEBLOAT}" \
+            --include-novatool "${INCLUDE_NOVATOOL}" \
             --dexpreopt-mode "${DEXPREOPT_MODE}"
 
       - name: Compile NovaOS 11 for on7xelte (OOM-guarded)
@@ -301,6 +310,11 @@ jobs:
           export USE_THINLTO_CACHE=false
           lunch "lineage_on7xelte-${BUILD_VARIANT}" || exit 1
           set -eo pipefail
+          if [ "${INCLUDE_NOVATOOL}" = "true" ]; then
+            echo "=== Pre-compiling NovaTool privileged system app (fail-fast check) ==="
+            m -j3 NovaTool
+            echo "=== NovaTool compiled successfully! Proceeding to full ROM bacon ==="
+          fi
           m -j3 bacon
 
       - name: Verify system.img size, checksum, and package release artifacts
@@ -351,16 +365,17 @@ jobs:
           if [ -n "${RELEASE_TAG}" ]; then
             TAG="${RELEASE_TAG}"
           else
-            TAG="novaos-11-v${ROM_VERSION}-$(date -u +%Y%m%d)-${{ github.run_number }}"
+            TAG="novaos-11-toolkit-v${ROM_VERSION}-$(date -u +%Y%m%d)-${{ github.run_number }}"
           fi
 
           cat > "${STAGE_DIR}/build_info.txt" <<EOF
-          ROM: ${ROM_NAME} v${ROM_VERSION} (Android 11 / crDroid 7 base)
+          ROM: ${ROM_NAME} v${ROM_VERSION} (Android 11 / crDroid 7 base + Nova Tool)
           Device: Samsung Galaxy J7 Prime (SM-G610F / on7xelte)
           Kernel: Exynos 7870 3.18 (${KERNEL_TAG})
           Maintainer: ${{ github.actor }}
           Release Tag: ${TAG}
           Build Variant: ${BUILD_VARIANT}
+          Built-in Nova Tool (com.novaos.tool): ${INCLUDE_NOVATOOL}
           Inline GApps (MindTheGapps ARM rho): ${INCLUDE_GAPPS}
           Debloat Enabled: ${DEBLOAT}
           Dexpreopt Mode: ${DEXPREOPT_MODE}
@@ -368,6 +383,12 @@ jobs:
           ZIP Size: ${ZIP_SIZE_MB} MiB
           SHA256: ${ZIP_SHA256}
           Applied Customizations:
+            - Built-in Nova Tool OLED system app (Launcher + Android Settings + 3 QS Tiles)
+              * Live Exynos 7870 Telemetry Dashboard + Real-time CPU Sparkline
+              * 4 Real Hardware Performance Profiles (Battery / Balanced / Performance / Gaming Turbo)
+              * Draggable Floating Gaming HUD (Live FPS, CPU MHz, Free RAM, Temp)
+              * Smart Battery Guard & Hardware Bypass Charging (batt_slate_mode)
+              * J7 Prime Touchkey Lock, Dual Rear/Front Flashlight, Animation Master, Caffeine, 10-Point Health Audit
             - Custom branding (${ROM_NAME} v${ROM_VERSION}) + vendor/extra overrides
             - Kernel defconfig: LOCALVERSION=-${KERNEL_TAG}, default I/O=noop, BPF JIT=y
             - ZRAM 1.5 GiB (LZ4, swappiness=100, page-cluster=0)

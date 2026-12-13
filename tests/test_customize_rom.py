@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
 import tempfile
@@ -253,7 +254,19 @@ class CustomizeRomTests(unittest.TestCase):
             self.assertIn("TARGET_DISABLE_BLUR := true", snapshot["lineage_mk"])
             self.assertIn("TARGET_EXCLUDES_AUDIOFX := true", snapshot["lineage_mk"])
             self.assertIn("PRODUCT_SHIPPING_API_LEVEL := 23", snapshot["lineage_mk"])
+            self.assertIn("NovaTool", snapshot["lineage_mk"])
             self.assertIn("vendor/gapps/arm/arm-vendor.mk", snapshot["lineage_mk"])
+            self.assertIn("batt_slate_mode", snapshot["init_rc"])
+            self.assertIn("mmcblk0/queue/read_ahead_kb", snapshot["init_rc"])
+
+            # NovaTool copied into packages/apps/NovaTool
+            novatool_dest = root / "packages" / "apps" / "NovaTool"
+            self.assertTrue((novatool_dest / "Android.bp").is_file())
+            self.assertTrue((novatool_dest / "AndroidManifest.xml").is_file())
+            self.assertTrue((novatool_dest / "privapp_whitelist_com.novaos.tool.xml").is_file())
+            self.assertTrue(
+                (novatool_dest / "src" / "com" / "novaos" / "tool" / "ui" / "NovaMainActivity.java").is_file()
+            )
 
             self.assertIn("TARGET_KERNEL_CLANG_COMPILE := false", snapshot["board_config"])
             self.assertIn("WITH_DEXPREOPT_BOOT_IMG_AND_SYSTEM_SERVER_ONLY := true", snapshot["board_config"])
@@ -345,6 +358,73 @@ class CustomizeRomTests(unittest.TestCase):
                 customize_rom.patch_kernel_defconfig(
                     root / "kernel" / "samsung" / "exynos7870", "NovaKernel-7870"
                 )
+
+    def test_novatool_static_resource_and_manifest_integrity(self) -> None:
+        novatool_dir = REPO_ROOT / "packages" / "apps" / "NovaTool"
+        self.assertTrue(novatool_dir.is_dir())
+
+        # 1. Every XML file in NovaTool must parse cleanly
+        xml_files = list(novatool_dir.rglob("*.xml"))
+        self.assertGreater(len(xml_files), 20)
+        for xf in xml_files:
+            ET.parse(xf)
+
+        # 2. Collect defined resources
+        strings_tree = ET.parse(novatool_dir / "res" / "values" / "strings.xml")
+        defined_strings = {el.attrib["name"] for el in strings_tree.findall("string")}
+        colors_tree = ET.parse(novatool_dir / "res" / "values" / "colors.xml")
+        defined_colors = {el.attrib["name"] for el in colors_tree.findall("color")}
+        dimens_tree = ET.parse(novatool_dir / "res" / "values" / "dimens.xml")
+        defined_dimens = {el.attrib["name"] for el in dimens_tree.findall("dimen")}
+        defined_drawables = {p.stem for p in (novatool_dir / "res" / "drawable").glob("*.xml")}
+        defined_layouts = {p.stem for p in (novatool_dir / "res" / "layout").glob("*.xml")}
+
+        defined_ids: set[str] = set()
+        for lf in (novatool_dir / "res" / "layout").glob("*.xml"):
+            defined_ids.update(re.findall(r"@\+id/([A-Za-z0-9_]+)", lf.read_text(encoding="utf-8")))
+
+        # 3. Cross-check all XML resource references
+        for xf in xml_files:
+            txt = xf.read_text(encoding="utf-8")
+            for ref in re.findall(r"@string/([A-Za-z0-9_]+)", txt):
+                self.assertIn(ref, defined_strings, f"Missing @string/{ref} referenced in {xf}")
+            for ref in re.findall(r"@color/([A-Za-z0-9_]+)", txt):
+                self.assertIn(ref, defined_colors, f"Missing @color/{ref} referenced in {xf}")
+            for ref in re.findall(r"@dimen/([A-Za-z0-9_]+)", txt):
+                self.assertIn(ref, defined_dimens, f"Missing @dimen/{ref} referenced in {xf}")
+            for ref in re.findall(r"@drawable/([A-Za-z0-9_]+)", txt):
+                self.assertIn(ref, defined_drawables, f"Missing @drawable/{ref} referenced in {xf}")
+
+        # 4. Cross-check all Java R.* references
+        java_files = list((novatool_dir / "src").rglob("*.java"))
+        self.assertGreaterEqual(len(java_files), 10)
+        for jf in java_files:
+            txt = jf.read_text(encoding="utf-8")
+            for ref in re.findall(r"\bR\.id\.([A-Za-z0-9_]+)", txt):
+                self.assertIn(ref, defined_ids, f"Missing R.id.{ref} in {jf.name}")
+            for ref in re.findall(r"\bR\.string\.([A-Za-z0-9_]+)", txt):
+                self.assertIn(ref, defined_strings, f"Missing R.string.{ref} in {jf.name}")
+            for ref in re.findall(r"\bR\.color\.([A-Za-z0-9_]+)", txt):
+                self.assertIn(ref, defined_colors, f"Missing R.color.{ref} in {jf.name}")
+            for ref in re.findall(r"\bR\.drawable\.([A-Za-z0-9_]+)", txt):
+                self.assertIn(ref, defined_drawables, f"Missing R.drawable.{ref} in {jf.name}")
+            for ref in re.findall(r"\bR\.layout\.([A-Za-z0-9_]+)", txt):
+                self.assertIn(ref, defined_layouts, f"Missing R.layout.{ref} in {jf.name}")
+
+        # 5. Cross-check AndroidManifest component classes & privapp whitelist
+        manifest = ET.parse(novatool_dir / "AndroidManifest.xml").getroot()
+        ns = "{http://schemas.android.com/apk/res/android}"
+        for tag in ("activity", "service", "receiver"):
+            for elem in manifest.findall(f".//{tag}"):
+                cls = elem.attrib.get(f"{ns}name", "")
+                self.assertTrue(cls.startswith("."), f"Unexpected class name {cls}")
+                rel_java = Path(*cls.lstrip(".").split(".")).with_suffix(".java")
+                java_path = novatool_dir / "src" / "com" / "novaos" / "tool" / rel_java
+                self.assertTrue(java_path.is_file(), f"Manifest component missing Java file: {java_path}")
+
+        whitelist_txt = (novatool_dir / "privapp_whitelist_com.novaos.tool.xml").read_text(encoding="utf-8")
+        self.assertIn('package="com.novaos.tool"', whitelist_txt)
+        self.assertIn("android.permission.WRITE_SECURE_SETTINGS", whitelist_txt)
 
 
 if __name__ == "__main__":

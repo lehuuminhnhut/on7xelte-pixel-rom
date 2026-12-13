@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- NovaOS OLED Dark Slate + Neon Emerald Design Tokens -->
+    <color name="nova_bg">#0B1120</color>
+    <color name="nova_bg_elevated">#11192C</color>
+    <color name="nova_surface">#141E33</color>
+    <color name="nova_surface_muted">#1D2A44</color>
+    <color name="nova_surface_pressed">#263759</color>
+    <color name="nova_border">#283754</color>
+    <color name="nova_border_strong">#3B4F75</color>
+
+    <!-- Primary & Semantic Accents -->
+    <color name="nova_accent">#22C55E</color>
+    <color name="nova_accent_dark">#16A34A</color>
+    <color name="nova_accent_tint">#1F22C55E</color>
+    <color name="nova_on_accent">#07120B</color>
+
+    <color name="nova_cyan">#38BDF8</color>
+    <color name="nova_cyan_tint">#1F38BDF8</color>
+    <color name="nova_amber">#F59E0B</color>
+    <color name="nova_amber_tint">#1FF59E0B</color>
+    <color name="nova_danger">#EF4444</color>
+    <color name="nova_danger_tint">#1FEF4444</color>
+    <color name="nova_purple">#A78BFA</color>
+    <color name="nova_purple_tint">#1FA78BFA</color>
+
+    <!-- Typography (WCAG AA >= 6.2:1 on dark surfaces) -->
+    <color name="nova_text_primary">#F8FAFC</color>
+    <color name="nova_text_secondary">#A8B8CF</color>
+    <color name="nova_text_muted">#7E91AD</color>
+
+    <!-- HUD Overlay -->
+    <color name="nova_hud_bg">#D90B1120</color>
+    <color name="nova_hud_border">#4D38BDF8</color>
+</resources>

@@ -54,24 +54,29 @@ jobs:
           echo "=== Run 1 ==="
           python3 scripts/customize_rom.py \
             --rom-root /tmp/novaos-dryrun \
-            --rom-name NovaOS \
-            --rom-version 1.0 \
-            --kernel-tag NovaKernel-7870 \
+            --rom-name NovaOS-Toolkit \
+            --rom-version 2.0 \
+            --kernel-tag NovaKernel-7870-Pro \
             --maintainer "${GITHUB_ACTOR:-ci-tester}" \
             --with-gapps true \
             --debloat true \
+            --include-novatool true \
             --dexpreopt-mode boot_and_system_server
 
           echo "=== Run 2 (Idempotency) ==="
           python3 scripts/customize_rom.py \
             --rom-root /tmp/novaos-dryrun \
-            --rom-name NovaOS \
-            --rom-version 1.0 \
-            --kernel-tag NovaKernel-7870 \
+            --rom-name NovaOS-Toolkit \
+            --rom-version 2.0 \
+            --kernel-tag NovaKernel-7870-Pro \
             --maintainer "${GITHUB_ACTOR:-ci-tester}" \
             --with-gapps true \
             --debloat true \
+            --include-novatool true \
             --dexpreopt-mode boot_and_system_server
+
+          echo "=== Installed NovaTool files ==="
+          find /tmp/novaos-dryrun/packages/apps/NovaTool -maxdepth 4 -type f | sort
 
           echo "=== Resulting device tree diff ==="
           git -C /tmp/novaos-dryrun/device/samsung/on7xelte diff --stat
